@@ -13,9 +13,21 @@
 	let newMember = $state('');
 	let offset = $state(0);
 	let teamId: string = '';
+	let editing = $state(false);
 
 	const tints = ['#F3D9CC', '#D7E6E1', '#E8E0CC', '#DCD9EC'];
 	const tint = (n: string = ' ') => tints[(n.charCodeAt(0) + n.length) % 4];
+
+	function weekRange(w: number) {
+		const year = new Date().getFullYear();
+		const jan4 = Date.UTC(year, 0, 4);
+		const dow = (new Date(jan4).getUTCDay() + 6) % 7;
+		const mon = new Date(jan4 - dow * 864e5 + (w - 1) * 7 * 864e5);
+		const fri = new Date(mon.getTime() + 4 * 864e5);
+		const month = (d: Date) => d.toLocaleString('en', { month: 'short', timeZone: 'UTC' });
+		const end = month(fri) === month(mon) ? '' : month(fri) + ' ';
+		return `${month(mon)} ${mon.getUTCDate()} – ${end}${fri.getUTCDate()}`;
+	}
 
 	function updatePairs() {
 		pairs = getPairs(teamMembers.length, weekNumber + offset);
@@ -113,19 +125,45 @@
 			1:1 planner
 		</div>
 		<div class="row actions">
+			<button class="btn" onclick={() => (editing = !editing)}>
+				{editing ? 'Done' : 'Edit team'}
+			</button>
 			<button class="btn" onclick={copyUrlToClipboard}>Copy URL</button>
 			<button class="btn primary" onclick={saveTeam}>Save team</button>
 		</div>
 	</div>
 
 	<div class="row week-row">
-		<h1>Week {weekNumber + offset}</h1>
+		<div>
+			<h1>Week {weekNumber + offset}</h1>
+			<div class="range">{weekRange(weekNumber + offset)}</div>
+		</div>
 		<div class="row nav">
 			<button class="btn sq" aria-label="Previous week" onclick={decrementWeek}>
-				<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
+				<svg
+					width="20"
+					height="20"
+					viewBox="0 0 20 20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg
+				>
 			</button>
 			<button class="btn sq" aria-label="Next week" onclick={incrementWeek}>
-				<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l6 6-6 6" /></svg>
+				<svg
+					width="20"
+					height="20"
+					viewBox="0 0 20 20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"><path d="M8 4l6 6-6 6" /></svg
+				>
 			</button>
 		</div>
 	</div>
@@ -135,16 +173,25 @@
 			{#each pairs as pair}
 				<li class="pair">
 					<div class="avatars">
-						<span class="av" style="background:{tint(teamMembers[pair[0]])}">{teamMembers[pair[0]]?.[0]?.toUpperCase()}</span>
+						<span class="av" style="background:{tint(teamMembers[pair[0]])}"
+							>{teamMembers[pair[0]]?.[0]?.toUpperCase()}</span
+						>
 						{#if pair[0] !== pair[1]}
-							<span class="av" style="background:{tint(teamMembers[pair[1]])}">{teamMembers[pair[1]]?.[0]?.toUpperCase()}</span>
+							<span class="av" style="background:{tint(teamMembers[pair[1]])}"
+								>{teamMembers[pair[1]]?.[0]?.toUpperCase()}</span
+							>
 						{/if}
 					</div>
-					<div class="names">
+					<div>
+						<div class="names">
+							{#if pair[0] === pair[1]}
+								{teamMembers[pair[0]]}
+							{:else}
+								{teamMembers[pair[0]]} &amp; {teamMembers[pair[1]]}
+							{/if}
+						</div>
 						{#if pair[0] === pair[1]}
-							{teamMembers[pair[0]]}
-						{:else}
-							{teamMembers[pair[0]]} &amp; {teamMembers[pair[1]]}
+							<div class="note">No meeting this week</div>
 						{/if}
 					</div>
 				</li>
@@ -163,23 +210,36 @@
 			{#each teamMembers as member}
 				<li class="chip">
 					<span>{member}</span>
-					<button aria-label="Remove {member}" onclick={() => removeMember(member)}>
-						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
-					</button>
+					{#if editing}
+						<button aria-label="Remove {member}" onclick={() => removeMember(member)}>
+							<svg
+								width="14"
+								height="14"
+								viewBox="0 0 14 14"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg
+							>
+						</button>
+					{/if}
 				</li>
 			{/each}
 		</ul>
-		<div class="add">
-			<input
-				type="text"
-				aria-label="Add team member"
-				bind:value={newMember}
-				placeholder="Add a name"
-				autocomplete="off"
-				onkeydown={handleEnterKey}
-			/>
-			<button class="btn dark" onclick={addMember}>Add</button>
-		</div>
+		{#if editing}
+			<div class="add">
+				<input
+					type="text"
+					aria-label="Add team member"
+					bind:value={newMember}
+					placeholder="Add a name"
+					autocomplete="off"
+					onkeydown={handleEnterKey}
+				/>
+				<button class="btn dark" onclick={addMember}>Add</button>
+			</div>
+		{/if}
 	</section>
 </div>
 
@@ -249,6 +309,10 @@
 		justify-content: center;
 		border-radius: 12px;
 		background: var(--card);
+	}
+	.range {
+		font-size: 18px;
+		color: var(--muted);
 	}
 	h1 {
 		margin: 0;

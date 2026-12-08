@@ -41,6 +41,11 @@
 		updatePairs();
 	}
 
+	function goToCurrentWeek() {
+		weekNumber = getWeek(new Date());
+		updatePairs();
+	}
+
 	function decrementWeek() {
 		weekNumber -= 1;
 		if (weekNumber < 1) {
@@ -152,6 +157,7 @@
 					aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg
 				>
 			</button>
+			<button class="btn wk" onclick={goToCurrentWeek}>This week</button>
 			<button class="btn sq" aria-label="Next week" onclick={incrementWeek}>
 				<svg
 					width="20"
@@ -299,6 +305,12 @@
 		border-color: var(--ink);
 		color: var(--bg);
 		font-weight: 600;
+	}
+	.btn.wk {
+		min-height: 48px;
+		padding: 0 18px;
+		border-radius: 12px;
+		background: var(--card);
 	}
 	.btn.sq {
 		width: 48px;
